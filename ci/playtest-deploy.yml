@@ -133,7 +133,7 @@ jobs:
           PR_NUMBER: ${{ steps.target.outputs.pr }}
           TITLE: ${{ steps.target.outputs.title }}
         run: |
-          game=$(basename "$REPO")
+          game=$(basename "$REPO" | tr '[:upper:]' '[:lower:]')
           godot=$(head -c 40 out/godot.txt | tr -cd 'A-Za-z0-9.-')
           rm -f out/godot.txt
           jq -n --arg repo "$REPO" --arg sha "$SHA" --arg pr "$PR_NUMBER" --arg title "$TITLE" \
@@ -189,7 +189,7 @@ jobs:
       - name: Attach the builds to the release
         run: |
           [[ "$TAG" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::odd tag '$TAG'"; exit 1; }
-          game=$(basename "$REPO")
+          game=$(basename "$REPO" | tr '[:upper:]' '[:lower:]')
           mkdir assets
           mv out/windows.zip "assets/$game-$TAG-windows.zip"
           mv out/linux.zip "assets/$game-$TAG-linux.zip"

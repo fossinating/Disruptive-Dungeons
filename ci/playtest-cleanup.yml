@@ -30,7 +30,7 @@ jobs:
     steps:
       - name: Delete the build
         run: |
-          game=$(basename "$REPO")
+          game=$(basename "$REPO" | tr '[:upper:]' '[:lower:]')
           aws s3 rm "s3://$BUCKET/$game/pr-$PR/" --recursive --only-show-errors \
             --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
 
