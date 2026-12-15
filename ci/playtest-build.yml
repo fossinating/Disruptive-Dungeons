@@ -5,7 +5,7 @@
 # plugins. So it has no secrets and a read-only token, and it only leaves an
 # artifact. Playtest deploy (a workflow_run from main) uploads it.
 #
-# Needs in the repo: .godot-version (e.g. 4.3 or 3.5.3, optionally -rc1 etc.)
+# Needs in the repo: .godot-version (e.g. 4.0 or 3.5.1, optionally -rc1 etc.)
 # and export presets named exactly Windows, Linux and Web.
 name: Playtest build
 
@@ -106,16 +106,22 @@ jobs:
         run: |
           godot="$HOME/godot/$BIN"
           chmod +x "$godot"
-          name=$(basename "$GITHUB_REPOSITORY")
+          name=$(basename "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
           mkdir -p out/web out/windows out/linux
+          # Import first: a fresh checkout's first export can miss resources otherwise.
+          rc=0
           if [ "$MAJOR" = 3 ]; then
-            # Import first: a fresh checkout's first export can miss resources otherwise.
-            timeout 900 "$godot" --editor --quit || true
+            # Godot 3's --editor --quit never exits on some projects (Free Shipping).
+            # A throwaway export imports everything and then exits.
+            timeout 300 "$godot" --export-pack Linux /tmp/import.pck || rc=$?
+            rm -f /tmp/import.pck
+            [ -n "$(ls -A .import 2>/dev/null)" ] || echo "::warning::.import/ is empty after the import"
             export_() { "$godot" --export "$1" "$2"; }
           else
-            timeout 900 "$godot" --headless --editor --quit || true
+            timeout 300 "$godot" --headless --editor --quit || rc=$?
             export_() { "$godot" --headless --export-release "$1" "$2"; }
           fi
+          [ "$rc" = 0 ] || echo "::warning::the import exited with $rc (124 is a timeout after 300 s)"
           export_ Windows "out/windows/$name.exe"
           export_ Linux "out/linux/$name.x86_64"
           export_ Web "out/web/index.html"
